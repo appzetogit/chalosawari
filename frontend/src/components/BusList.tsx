@@ -4,7 +4,7 @@ import { Bus, MapPin, Star, Users, Calendar, RotateCcw, Sparkles, Navigation, Al
 import VehicleApiService from '../services/vehicleApi';
 import VehicleDetailsModal from './VehicleDetailsModal';
 import Checkout from './Checkout';
-import { calculateDistance, getPricingDisplay, formatPrice, LocationData } from '../lib/distanceUtils';
+import { calculateDistance, distanceFromPickup, formatAway, getPricingDisplay, formatPrice, LocationData } from '../lib/distanceUtils';
 import { VehicleFilters } from './FilterSidebar';
 import { useUserAuth } from '@/contexts/UserAuthContext';
 
@@ -382,13 +382,16 @@ const BusList: React.FC<BusListProps> = ({ searchParams, filters, onFiltersChang
     });
   }, [buses, filters]);
 
-  // Sort filtered buses
+  // Sort filtered buses (default: nearest to pickup first, buses without a location last)
+  const pickupPoint = searchParams?.fromData;
   const sortedBuses = useMemo(() => {
-    if (!filters?.sortBy) return filteredBuses;
-
     const sorted = [...filteredBuses];
 
-    switch (filters.sortBy) {
+    switch (filters?.sortBy) {
+      case undefined:
+      case '':
+        sorted.sort((a, b) => (distanceFromPickup(a, pickupPoint) ?? Infinity) - (distanceFromPickup(b, pickupPoint) ?? Infinity));
+        break;
       case 'price-low':
         sorted.sort((a, b) => {
           const priceA = a.pricing?.distancePricing?.oneWay?.['50km'] || 0;
@@ -419,7 +422,7 @@ const BusList: React.FC<BusListProps> = ({ searchParams, filters, onFiltersChang
     }
 
     return sorted;
-  }, [filteredBuses, filters?.sortBy]);
+  }, [filteredBuses, filters?.sortBy, pickupPoint]);
 
   // Helper function to get total active filters
   const getTotalActiveFilters = (filters?: VehicleFilters) => {
@@ -910,12 +913,18 @@ const BusCard: React.FC<BusCardProps> = ({ bus, searchParams, onViewDetails, onB
             </div>
 
             {/* Location (single line) */}
-            {bus.vehicleLocation?.address && (
-              <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-400 truncate">
-                <MapPin className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">{bus.vehicleLocation.address}</span>
-              </div>
-            )}
+            {bus.vehicleLocation?.address && (() => {
+              const km = distanceFromPickup(bus, searchParams?.fromData);
+              return (
+                <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-400 min-w-0">
+                  <MapPin className="h-3 w-3 flex-shrink-0" />
+                  <span className="truncate">{bus.vehicleLocation.address}</span>
+                  {km !== null && (
+                    <span className="flex-shrink-0 font-semibold text-blue-600">· {formatAway(km)}</span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Bottom Actions Row */}

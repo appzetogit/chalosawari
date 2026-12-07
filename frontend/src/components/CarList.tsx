@@ -4,7 +4,7 @@ import { Car, MapPin, Star, Users, Calendar, RotateCcw, Sparkles, Navigation, Al
 import VehicleApiService from '../services/vehicleApi';
 import VehicleDetailsModal from './VehicleDetailsModal';
 import Checkout from './Checkout';
-import { calculateDistance, getPricingDisplay, formatPrice, LocationData } from '../lib/distanceUtils';
+import { calculateDistance, distanceFromPickup, formatAway, getPricingDisplay, formatPrice, LocationData } from '../lib/distanceUtils';
 import { VehicleFilters } from './FilterSidebar';
 import { useUserAuth } from '@/contexts/UserAuthContext';
 
@@ -375,13 +375,16 @@ const CarList: React.FC<CarListProps> = ({ searchParams, filters, onFiltersChang
     });
   }, [cars, filters]);
 
-  // Sort filtered cars
+  // Sort filtered cars (default: nearest to pickup first, cars without a location last)
+  const pickupPoint = searchParams?.fromData;
   const sortedCars = useMemo(() => {
-    if (!filters?.sortBy) return filteredCars;
-
     const sorted = [...filteredCars];
 
-    switch (filters.sortBy) {
+    switch (filters?.sortBy) {
+      case undefined:
+      case '':
+        sorted.sort((a, b) => (distanceFromPickup(a, pickupPoint) ?? Infinity) - (distanceFromPickup(b, pickupPoint) ?? Infinity));
+        break;
       case 'price-low':
         sorted.sort((a, b) => {
           const priceA = a.pricing?.distancePricing?.oneWay?.['50km'] || 0;
@@ -412,7 +415,7 @@ const CarList: React.FC<CarListProps> = ({ searchParams, filters, onFiltersChang
     }
 
     return sorted;
-  }, [filteredCars, filters?.sortBy]);
+  }, [filteredCars, filters?.sortBy, pickupPoint]);
 
   const getAmenitiesText = () => {
     const amenities = [];
@@ -954,12 +957,20 @@ const CarCard = ({ car, searchParams, onViewDetails, onBookNow }: {
             </div>
 
             {/* Location (single line) */}
-            {car.vehicleLocation?.address && (
-              <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-400 truncate">
-                <MapPin className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">{car.vehicleLocation.address}</span>
-              </div>
-            )}
+            {car.vehicleLocation?.address && (() => {
+              const km = distanceFromPickup(car, searchParams?.fromData);
+              return (
+                <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-400 min-w-0">
+                  <MapPin className="h-3 w-3 flex-shrink-0" />
+                  <span className="truncate">{car.vehicleLocation.address}</span>
+                  {km !== null && (
+                    <span className="flex-shrink-0 font-semibold text-blue-600">
+                      · {formatAway(km)}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Bottom Actions Row */}

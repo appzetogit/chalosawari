@@ -109,9 +109,21 @@ export const calculateDistance = (from: LocationData, to: LocationData): number 
   
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   const distance = R * c;
-  
+
   return Math.round(distance * 100) / 100;
 };
+
+// Straight-line km from the user's pickup to a vehicle's base location; null when either point is unknown ([0,0] = unset)
+export const distanceFromPickup = (
+  vehicle: { vehicleLocation?: { coordinates?: [number, number] | number[] } },
+  from?: LocationData | null
+): number | null => {
+  const c = vehicle.vehicleLocation?.coordinates;
+  if (!from?.lat || !from?.lng || !c || (!c[0] && !c[1])) return null;
+  return calculateDistance(from, { lat: c[1], lng: c[0], description: '' });
+};
+
+export const formatAway = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`) + ' away';
 
 /**
  * Get the appropriate distance-based pricing rate based on trip distance
