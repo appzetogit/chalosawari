@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { pushUpload } = require('./uploadSync');
 
 /**
  * Local Disk Storage Engine for VPS storage
@@ -31,7 +32,8 @@ LocalStorageEngine.prototype._handleFile = function(req, file, cb) {
     cb(err);
   });
 
-  outStream.on('finish', () => {
+  outStream.on('finish', async () => {
+    await pushUpload(relativeUrl, finalFilePath);
     cb(null, {
       destination: uploadDir,
       filename: filename,

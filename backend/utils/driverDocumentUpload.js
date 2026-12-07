@@ -2,64 +2,9 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-/**
- * Local Disk Storage Engine for Driver Documents
- * Writes incoming files to backend/public/uploads/driver-documents
- * and attaches relative URLs (/uploads/driver-documents/{filename}) to req.file
- */
-function DriverDocumentStorageEngine() {
-  this.folder = 'driver-documents';
-}
+const { LocalStorageEngine } = require('./imageUpload');
 
-DriverDocumentStorageEngine.prototype._handleFile = function(req, file, cb) {
-  const uploadDir = path.join(__dirname, '../public/uploads', this.folder);
-  
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-
-  const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-  const uniqueId = Date.now() + '_' + Math.random().toString(36).substring(2, 11);
-  const filename = `${uniqueId}${ext}`;
-  const finalFilePath = path.join(uploadDir, filename);
-  const relativeUrl = `/uploads/${this.folder}/${filename}`;
-
-  const outStream = fs.createWriteStream(finalFilePath);
-  file.stream.pipe(outStream);
-
-  outStream.on('error', (err) => {
-    cb(err);
-  });
-
-  outStream.on('finish', () => {
-    cb(null, {
-      destination: uploadDir,
-      filename: filename,
-      path: relativeUrl, // Relative URL saved to DB
-      secure_url: relativeUrl,
-      url: relativeUrl,
-      public_id: `${this.folder}/${filename.replace(ext, '')}`,
-      bytes: outStream.bytesWritten,
-      size: outStream.bytesWritten,
-      format: ext.replace('.', '')
-    });
-  });
-};
-
-DriverDocumentStorageEngine.prototype._removeFile = function(req, file, cb) {
-  if (file && file.filename) {
-    const filePath = path.join(__dirname, '../public/uploads', this.folder, file.filename);
-    if (fs.existsSync(filePath)) {
-      fs.unlink(filePath, cb);
-    } else {
-      cb(null);
-    }
-  } else {
-    cb(null);
-  }
-};
-
-const driverDocumentStorage = new DriverDocumentStorageEngine();
+const driverDocumentStorage = new LocalStorageEngine({ folder: 'driver-documents' });
 
 // Document file filter (images + PDF)
 const documentFileFilter = (req, file, cb) => {
@@ -164,6 +109,5 @@ module.exports = {
   uploadDocumentWithErrorHandling,
   deleteDocument,
   getDocumentUrl,
-  generateDocumentThumbnail,
-  DriverDocumentStorageEngine
+  generateDocumentThumbnail
 };
