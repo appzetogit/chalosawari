@@ -4,8 +4,8 @@
   "description": "Backend API for Chalo Sawari - Multi-modal transportation booking platform",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node init && node server.js",
+    "dev": "node init && nodemon server.js",
     "test": "jest",
     "delete-drivers": "node scripts/delete-all-drivers.js",
     "delete-vehicle-pricing": "node scripts/delete-all-vehicle-pricing.js",
