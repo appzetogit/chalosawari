@@ -10,11 +10,17 @@ class SMSIndiaHubService {
     this.senderId = process.env.SMSINDIAHUB_SENDER_ID || 'BGADEC';
     this.peId = process.env.SMSINDIAHUB_PE_ID || '1001164203633432409';
     this.templateId = process.env.SMSINDIAHUB_TEMPLATE_ID || '1007282516644508833';
-    this.baseUrl = 'http://cloud.smsindiahub.in/vendorsms/pushsms.aspx';
-    
+
     if (!this.apiKey) {
       console.warn('SMSIndia Hub credentials not configured. SMS functionality will be disabled.');
     }
+  }
+
+  // Set SMS_INDIA_HUB_URL to the Cloudflare Worker relay on servers that cannot reach SMSIndia Hub.
+  // Unset = direct.
+  get baseUrl() {
+    const base = (process.env.SMS_INDIA_HUB_URL || '').trim() || 'https://cloud.smsindiahub.in';
+    return new URL('/vendorsms/pushsms.aspx', base).toString();
   }
 
   /**
@@ -110,9 +116,6 @@ class SMSIndiaHubService {
         timeout: 15000 // 15 second timeout
       });
 
-      console.log('SMSIndia Hub Response Status:', response.status);
-      console.log('SMSIndia Hub Response Data:', response.data);
-
       const resData = response.data;
 
       // Only ErrorCode '000' is success; anything else (wrong key/template/sender, or an HTML error page) is a failure,
@@ -126,9 +129,8 @@ class SMSIndiaHubService {
           provider: 'SMSIndia Hub'
         };
       }
-      const detail = typeof resData === 'object' ? JSON.stringify(resData) : String(resData).slice(0, 300);
-      console.error(`SMSIndia Hub rejected OTP for ${normalizedPhone}: ${detail}`);
-      throw new Error(`SMSIndia Hub API error (${resData?.ErrorCode || 'unknown'}): ${resData?.ErrorMessage || 'unexpected response'}`);
+      // Never log the response body: it can echo the message text, OTP included
+      throw new Error(`SMSIndia Hub rejected the SMS: HTTP ${response.status}, code ${resData?.ErrorCode || 'none'}`);
 
     } catch (error) {
       // Handle specific error cases

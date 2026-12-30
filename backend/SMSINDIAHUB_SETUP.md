@@ -21,6 +21,8 @@ Add these variables to your `.env` file:
 # SMSIndia Hub Configuration
 SMSINDIAHUB_API_KEY=your_actual_api_key_here
 SMSINDIAHUB_SENDER_ID=your_sender_id_here
+# Only on a server that cannot reach cloud.smsindiahub.in: Cloudflare Worker relay, without any path
+SMS_INDIA_HUB_URL=https://sms-relay.CLIENT-NAME.workers.dev
 ```
 
 **Example:**

@@ -8,15 +8,13 @@ const smsIndiaHubService = require('../services/smsIndiaHubService');
  */
 const sendOTP = async (phone, otp) => {
   try {
-    console.log(`Attempting to send OTP to phone: ${phone}`);
-    
     const result = await smsIndiaHubService.sendOTP(phone, otp);
     
-    console.log(`SMS sent successfully via SMSIndia Hub:`, result);
+    console.log(`SMS accepted by SMSIndia Hub for ******${String(phone).slice(-4)}, message ${result.messageId}`);
     return result;
     
   } catch (error) {
-    console.error('Failed to send OTP via SMSIndia Hub:', error.message);
+    console.error(`Failed to send OTP to ******${String(phone).slice(-4)}:`, error.message);
     
     // Re-throw the error to be handled by the calling function
     throw new Error(`SMS sending failed: ${error.message}`);
